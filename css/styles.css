@@ -323,3 +323,5 @@ body.resizing{cursor:col-resize;user-select:none}
 body.resizing iframe{pointer-events:none}
 @media(max-width:1100px){#resizer{display:none}}
 .sitefoot{line-height:1.7}
+
+.sitefoot .fl{font-size:16.5px;color:#cfe0e6}.sitefoot .fs{margin-top:4px}
