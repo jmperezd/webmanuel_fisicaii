@@ -330,3 +330,13 @@ body.resizing iframe{pointer-events:none}
 blockquote.pullq{margin:26px 0;padding:18px 24px;border-left:4px solid var(--a);background:linear-gradient(90deg,rgba(97,224,219,.10),rgba(97,224,219,0));border-radius:0 12px 12px 0;font-size:clamp(20px,2.4vw,26px);line-height:1.45;font-weight:600;color:var(--w);font-style:italic}
 
 .sitefoot{display:grid;justify-content:center;grid-template-columns:minmax(0,max-content);text-align:left}
+
+/* desplegables de gráficas */
+details.more{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:rgba(97,224,219,.04)}
+details.more>summary{cursor:pointer;list-style:none;padding:12px 16px;font-weight:650;color:var(--a);display:flex;align-items:center;gap:10px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"▸";transition:transform .15s}
+details.more[open]>summary::before{transform:rotate(90deg)}
+details.more>summary:hover{background:rgba(97,224,219,.08);border-radius:12px}
+details.more>*:not(summary){margin-left:14px;margin-right:14px}
+details.more[open]{padding-bottom:12px}

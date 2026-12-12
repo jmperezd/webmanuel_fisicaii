@@ -110,7 +110,7 @@ function xyChart(host,c){
   let y0=c.ymin??Math.min(...all.map(p=>p[1])),y1=c.ymax??Math.max(...all.map(p=>p[1]));
   if(c.ymin===undefined){const pad=(y1-y0)*.08||1;y0-=pad;y1+=pad}
   if(c.xmin===undefined){const pad=(x1-x0)*.04||1;x0-=pad;x1+=pad}
-  const X=v=>m.l+(v-x0)/(x1-x0)*(W_-m.l-m.r),Y=v=>H_-m.b-(v-y0)/(y1-y0)*(H_-m.t-m.b);
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W_-m.l-m.r),Y=c.yrev?(v=>m.t+(v-y0)/(y1-y0)*(H_-m.t-m.b)):(v=>H_-m.b-(v-y0)/(y1-y0)*(H_-m.t-m.b));
   const xt=c.xticks||ticks(x0,x1,c.nx||7),yt=c.yticks||ticks(y0,y1,c.ny||6);
   const xd=c.xd??digitsFor(xt[1]-xt[0]||1),yd=c.yd??digitsFor(yt[1]-yt[0]||1);
   let s=`<svg viewBox="0 0 ${W_} ${H_}" role="img" aria-label="${esc(c.title)}">`;
@@ -152,18 +152,19 @@ function barChart(host,c){
     const pos=vals.filter(v=>v>0);
     let y0,y1,yt;
     if(log){const lo=Math.floor(Math.log10(Math.min(...pos))),hi=Math.ceil(Math.log10(Math.max(...vals)));y0=lo;y1=hi;yt=[];for(let e=lo;e<=hi;e++)yt.push(e)}
-    else{y0=0;y1=Math.max(...vals)*1.12;yt=ticks(0,y1,6)}
+    else{const neg=Math.min(...vals)<0;y0=neg?Math.min(...vals)*1.25:0;y1=Math.max(0,Math.max(...vals))*1.25||1;yt=ticks(y0,y1,6)}
     const Y=v=>{const u=log?Math.log10(Math.max(v,10**y0)):v;return H_-m.b-(u-y0)/(y1-y0)*(H_-m.t-m.b)};
     const n=c.cats.length,gw=(W_-m.l-m.r)/n,ns=c.series.length,bw=Math.min(70,gw*.7/ns);
     let s=`<svg viewBox="0 0 ${W_} ${H_}" role="img" aria-label="${esc(c.title)}">`;
     yt.forEach(v=>{const yy=Y(log?10**v:v);s+=`<line x1="${m.l}" x2="${W_-m.r}" y1="${yy}" y2="${yy}" stroke="${LINE}"/><text x="${m.l-8}" y="${yy+4}" text-anchor="end" fill="${G}" font-size="12" font-family="ui-monospace,monospace">${log?(v>=0?fmt(10**v,0):fmt(10**v,Math.min(4,-v))):fmt(v,c.yd??(v<1&&v>0?3:0))}</text>`});
     s+=`<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${H_-m.b}" stroke="${G}"/><line x1="${m.l}" y1="${H_-m.b}" x2="${W_-m.r}" y2="${H_-m.b}" stroke="${G}"/>`;
+    if(!log&&y0<0)s+=`<line x1="${m.l}" x2="${W_-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="${W}" stroke-width="1.2"/>`;
     c.cats.forEach((cat,i)=>{
       const cx=m.l+gw*(i+.5);
       c.series.forEach((se,j)=>{
-        const bx=cx-bw*ns/2+bw*j,yy=Y(se.y[i]),h=H_-m.b-yy;
+        const bx=cx-bw*ns/2+bw*j,vv=se.y[i],yv=Y(vv),y00=log?H_-m.b:Y(0),yy=Math.min(yv,y00),h=Math.abs(yv-y00);
         s+=`<rect class="bar" data-i="${i}" data-j="${j}" x="${bx}" y="${yy}" width="${bw-3}" height="${Math.max(1,h)}" rx="3" fill="${se.color}"/>`;
-        s+=`<text x="${bx+(bw-3)/2}" y="${yy-6}" text-anchor="middle" fill="${W}" font-size="11.5" font-family="ui-monospace,monospace">${c.label?c.label(se.y[i]):fmt(se.y[i],c.vd??2)}</text>`;
+        s+=`<text x="${bx+(bw-3)/2}" y="${vv<0?yy+h+15:yy-6}" text-anchor="middle" fill="${W}" font-size="11.5" font-family="ui-monospace,monospace">${c.label?c.label(se.y[i]):fmt(se.y[i],c.vd??2)}</text>`;
       });
       const words=String(cat).split(' ');const lines=[];let cur='';words.forEach(w=>{if((cur+' '+w).trim().length>16){lines.push(cur);cur=w}else cur=(cur+' '+w).trim()});lines.push(cur);
       lines.forEach((ln,k)=>s+=`<text x="${cx}" y="${H_-m.b+18+k*15}" text-anchor="middle" fill="${G}" font-size="12.5">${esc(ln)}</text>`);
@@ -189,21 +190,12 @@ function barChart(host,c){
 /* ---- datos de las gráficas (valores de las tablas del portfolio) ---- */
 const D={
   d1:[0,10,20,30,40,50,60,70,80,90,100],
-  T:[2,5,10,15,20,25,30],vT:[1459.56,1472.25,1491.44,1508.32,1523.09,1535.93,1547.00],
-  S:[30,31,32,33,34,35,36,37,38,39,40],vS:[1502.39,1503.58,1504.77,1505.95,1507.14,1508.32,1509.51,1510.70,1511.88,1513.07,1514.26],
-  Dp:[0,100,200,500,1000,2000,3000,4000,5000],vD:[1506.69,1508.32,1509.96,1514.88,1523.15,1539.88,1556.81,1573.89,1591.04],
   dist:[4,6,8,10,12],teo:[23.32,34.99,46.65,58.31,69.97],m1:[23,35,49,57,72],m2:[25,34,47,59,71],m3:[24,36,50,61,73],
   media:[24,35,48.67,59,72],calc:[4.1160,6.0025,8.3463,10.1185,12.3480],err:[2.900,0.042,4.329,1.185,2.900]
 };
 const CH={
   'c-1a':{type:'xy',title:'Distancia y tiempo de retorno',xLabel:'Distancia (m)',yLabel:'Tiempo de retorno (ms)',xShort:'d (m)',yShort:'t (ms)',xmin:0,xmax:100,ymin:0,xd:0,eq:'t = 1,3333 d · R² = 1,0000',
     series:[{name:'t = 2d/v (v = 1500 m/s)',color:A,x:D.d1,y:D.d1.map(d=>2*d/1500*1000)}]},
-  'c-1b':{type:'xy',title:'Temperatura frente a velocidad',xLabel:'Temperatura (°C)',yLabel:'Velocidad acústica (m/s)',xShort:'T (°C)',yShort:'v (m/s)',xd:0,ymin:1450,ymax:1550,
-    series:[{name:'Mackenzie (S = 35, D = 100 m)',color:O,x:D.T,y:D.vT}]},
-  'c-1c':{type:'xy',title:'Salinidad frente a velocidad',xLabel:'Salinidad',yLabel:'Velocidad acústica (m/s)',xShort:'S',yShort:'v (m/s)',xd:0,ymin:1500,ymax:1516,xmin:30,xmax:40,eq:'Pendiente: 1,18625 m/s por unidad · R² = 1',
-    series:[{name:'Mackenzie (T = 15 °C, D = 100 m)',color:B,x:D.S,y:D.vS}]},
-  'c-4':{type:'xy',title:'Profundidad frente a velocidad',xLabel:'Profundidad (m)',yLabel:'Velocidad acústica (m/s)',xShort:'D (m)',yShort:'v (m/s)',xd:0,xmin:0,xmax:5000,ymin:1500,ymax:1600,
-    series:[{name:'Mackenzie (T = 15 °C, S = 35)',color:A,x:D.Dp,y:D.vD}]},
   'c-2':{type:'bar',title:'Impedancia acústica',cats:['Aire','Agua dulce','Agua marina','Tejido de caballa'],yLabel:'Impedancia (rayl)',yShort:'Z (rayl)',logToggle:true,log:false,
     series:[{name:'Z (rayl)',color:A,y:[429,1500000,1540000,1627000]}],label:v=>v>=1e6?fmt(v/1e6,3)+' M':fmt(v,0),tipFmt:v=>fmt(v,0)+' rayl'},
   'c-3':{type:'bar',title:'Reflexión de intensidad',cats:['Agua marina – aire','Agua marina – agua dulce','Agua marina – tejido de caballa'],yLabel:'Intensidad reflejada (%)',yShort:'R (%)',logToggle:true,log:false,vd:4,
@@ -219,6 +211,29 @@ const CH={
   'c-10':{type:'xy',title:'Regresión lineal del tiempo medio',xLabel:'Distancia de referencia (m)',yLabel:'Tiempo medio (ms)',xShort:'d ref. (m)',yShort:'t medio (ms)',xd:0,xmin:3,xmax:13,ymin:15,ymax:80,eq:'t = 6,0000 d − 0,2667 · R² = 0,99855',
     series:[{name:'Ajuste lineal',color:B,dash:true,nomark:true,x:[3.5,12.5],y:[6*3.5-.2667,6*12.5-.2667]},{name:'Mediciones medias',color:A,line:false,x:D.dist,y:D.media}]}
 };
+const VG=window.VIGO||{p:[],z:[],T:[],S:[],cT:[],cS:[],cD:[],dT:[],dS:[],dD:[],dJ:[],c:[],real:[],est:[],err:[]};
+Object.assign(CH,{
+  'c-v1':{type:'xy',title:'Influencia de la temperatura',xLabel:'Temperatura observada (°C)',yLabel:'Mackenzie, con S y D fijas (m/s)',xShort:'T (°C)',yShort:'c (m/s)',xd:1,yd:1,xd2:3,yd2:2,
+    series:[{name:'Mackenzie (solo cambia T)',color:O,line:false,x:VG.T,y:VG.cT}]},
+  'c-v2':{type:'xy',title:'Influencia de la salinidad',xLabel:'Salinidad observada',yLabel:'Mackenzie, con T y D fijas (m/s)',xShort:'S',yShort:'c (m/s)',xd:3,yd:3,xd2:4,yd2:3,
+    series:[{name:'Mackenzie (solo cambia S)',color:B,line:false,x:VG.S,y:VG.cS}]},
+  'c-v3':{type:'xy',title:'Influencia de la profundidad',xLabel:'Profundidad aproximada (m)',yLabel:'Mackenzie, con T y S fijas (m/s)',xShort:'D (m)',yShort:'c (m/s)',xd:0,yd:2,xd2:2,yd2:3,
+    series:[{name:'Mackenzie (solo cambia D)',color:'#b7a0ed',nomark:true,x:VG.z,y:VG.cD}]},
+  'c-v4':{type:'xy',title:'Comparación de efectos',xLabel:'Profundidad aproximada (m)',yLabel:'Δc respecto al primer registro (m/s)',xShort:'D (m)',yShort:'Δc (m/s)',xd:0,yd:1,xd2:2,yd2:3,
+    series:[{name:'Temperatura',color:O,nomark:true,x:VG.z,y:VG.dT},{name:'Salinidad',color:B,nomark:true,x:VG.z,y:VG.dS},{name:'Profundidad',color:'#b7a0ed',nomark:true,x:VG.z,y:VG.dD},{name:'Conjunto',color:A,nomark:true,x:VG.z,y:VG.dJ}]},
+  'c-v5':{type:'xy',title:'Perfil de temperatura',xLabel:'Temperatura (°C)',yLabel:'Profundidad (m)',xShort:'T (°C)',yShort:'D (m)',yrev:true,ymin:0,ymax:100,yticks:[0,20,40,60,80,100],xd:1,xd2:3,yd2:2,
+    series:[{name:'T observada',color:O,nomark:true,x:VG.T,y:VG.z}]},
+  'c-v6':{type:'xy',title:'Perfil de salinidad',xLabel:'Salinidad',yLabel:'Profundidad (m)',xShort:'S',yShort:'D (m)',yrev:true,ymin:0,ymax:100,yticks:[0,20,40,60,80,100],xd:3,xd2:4,yd2:2,
+    series:[{name:'S observada',color:B,nomark:true,x:VG.S,y:VG.z}]},
+  'c-v7':{type:'xy',title:'Perfil de velocidad acústica',xLabel:'Velocidad del sonido (m/s)',yLabel:'Profundidad (m)',xShort:'c (m/s)',yShort:'D (m)',yrev:true,ymin:0,ymax:100,yticks:[0,20,40,60,80,100],xd:1,xd2:2,yd2:2,
+    series:[{name:'Mackenzie (T, S y D observadas)',color:A,nomark:true,x:VG.c,y:VG.z},{name:'Referencia 1500 m/s',color:G,dash:true,nomark:true,x:VG.z.map(()=>1500),y:VG.z}]},
+  'c-v8':{type:'xy',title:'Error acumulado',xLabel:'Profundidad del objetivo (m)',yLabel:'Error firmado (cm)',xShort:'D (m)',yShort:'Error (cm)',xd:0,yd:1,xd2:2,yd2:2,
+    series:[{name:'Error con 1500 m/s',color:A,nomark:true,x:VG.z,y:VG.err}]},
+  'c-v9':{type:'xy',title:'Distancias real y estimada',xLabel:'Tramo real (m)',yLabel:'Distancia (m)',xShort:'Tramo real (m)',yShort:'Distancia (m)',xd:0,yd:0,xd2:2,yd2:3,
+    series:[{name:'Real',color:A,nomark:true,x:VG.real,y:VG.real},{name:'Estimada con 1500 m/s',color:O,dash:true,nomark:true,x:VG.real,y:VG.est}]},
+  'c-v10':{type:'bar',title:'Efecto entre los extremos del perfil',cats:['Temperatura','Salinidad','Profundidad','Conjunto'],yLabel:'Δc (m/s)',yShort:'Δc (m/s)',vd:3,yd:1,
+    series:[{name:'Δc (m/s)',color:A,y:[-4.569,0.056,1.395,-3.118]}],tipFmt:v=>(v>0?'+':'')+fmt(v,3)+' m/s',label:v=>(v>0?'+':'')+fmt(v,3)}
+});
 function initCharts(){
   $$('.chart[data-chart]').forEach(h=>{const c=CH[h.dataset.chart];if(!c)return;(c.type==='bar'?barChart:xyChart)(h,c)});
 }
