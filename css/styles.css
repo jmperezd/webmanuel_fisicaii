@@ -325,3 +325,6 @@ body.resizing iframe{pointer-events:none}
 .sitefoot{line-height:1.7}
 
 .sitefoot .fl{font-size:16.5px;color:#cfe0e6}.sitefoot .fs{margin-top:4px}
+
+/* cita destacada */
+blockquote.pullq{margin:26px 0;padding:18px 24px;border-left:4px solid var(--a);background:linear-gradient(90deg,rgba(97,224,219,.10),rgba(97,224,219,0));border-radius:0 12px 12px 0;font-size:clamp(20px,2.4vw,26px);line-height:1.45;font-weight:600;color:var(--w);font-style:italic}
