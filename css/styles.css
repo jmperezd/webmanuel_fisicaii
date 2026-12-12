@@ -322,3 +322,4 @@ img,svg,video,canvas,iframe{max-width:100%}
 body.resizing{cursor:col-resize;user-select:none}
 body.resizing iframe{pointer-events:none}
 @media(max-width:1100px){#resizer{display:none}}
+.sitefoot{line-height:1.7}
